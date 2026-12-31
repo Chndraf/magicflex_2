@@ -1,4 +1,6 @@
-tailwind.config = {
+module.exports = {
+  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
+  plugins: [require("@tailwindcss/forms"), require("@tailwindcss/container-queries")],
   darkMode: "class",
   theme: {
     extend: {

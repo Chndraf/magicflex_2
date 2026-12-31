@@ -1,4 +1,4 @@
-var dashboardTranslations = {
+export const dashboardTranslations = {
   id: {
     title: "MagicFlex - Belajar CSS Flexbox dengan Game Interaktif",
     texts: {
@@ -42,39 +42,3 @@ var dashboardTranslations = {
     }
   }
 };
-
-function translateDashboard(language) {
-  var selectedLanguage = dashboardTranslations[language] ? language : "id";
-  var dictionary = dashboardTranslations[selectedLanguage].texts;
-  document.documentElement.lang = selectedLanguage;
-  document.title = dashboardTranslations[selectedLanguage].title;
-
-  var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  var textNodes = [];
-  while (walker.nextNode()) textNodes.push(walker.currentNode);
-
-  textNodes.forEach(function (node) {
-    if (!node.__dashboardSourceText) {
-      node.__dashboardSourceText = node.nodeValue.trim().replace(/\s+/g, " ");
-    }
-
-    var sourceText = node.__dashboardSourceText;
-    if (!dictionary[sourceText]) return;
-
-    var leadingWhitespace = node.nodeValue.match(/^\s*/)[0];
-    var trailingWhitespace = node.nodeValue.match(/\s*$/)[0];
-    node.nodeValue = leadingWhitespace + dictionary[sourceText] + trailingWhitespace;
-  });
-
-  document.querySelectorAll("[data-i18n-html]").forEach(function (element) {
-    element.innerHTML = dictionary[element.dataset.i18nHtml] || element.innerHTML;
-  });
-
-  document.querySelectorAll("[data-i18n-alt]").forEach(function (element) {
-    element.alt = dictionary[element.dataset.i18nAlt] || element.alt;
-  });
-
-  document.querySelectorAll("[data-i18n-aria-label]").forEach(function (element) {
-    element.setAttribute("aria-label", dictionary[element.dataset.i18nAriaLabel] || element.getAttribute("aria-label"));
-  });
-}

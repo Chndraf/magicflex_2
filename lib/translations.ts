@@ -1,4 +1,6 @@
-var translations = {
+import type { Language, Level, QuestionDetail, QuizData } from "./types";
+
+const translations = {
   id: {
     pageTitle: "MagicFlex - Kuasai CSS Flexbox",
     navHome: "Kembali ke Beranda",
@@ -86,7 +88,7 @@ var translations = {
     restart: "Mulai Ulang",
     cannotAdvanceTitle: "Belum Bisa Lanjut",
     cannotAdvanceText: '<p style="font-size:0.95em;">Kamu harus <strong>menyelesaikan soal saat ini</strong> terlebih dahulu sebelum bisa pindah ke soal lain.</p>',
-    aiPrompt: function (quizData) {
+    aiPrompt: function (quizData: QuizData) {
       var r = summarizeQuizForAI(quizData);
       var sulit = r.hard.map(function (d) {
         return d.soal + " (" + (d.solved ? "selesai tetapi membutuhkan " + d.percobaan + " percobaan" : "belum selesai, " + d.percobaan + " percobaan") + "; jawaban siswa: " + d.jawabanSiswa + "; jawaban benar: " + d.jawabanBenar + ")";
@@ -220,7 +222,7 @@ var translations = {
     restart: "Restart",
     cannotAdvanceTitle: "Cannot Continue Yet",
     cannotAdvanceText: '<p style="font-size:0.95em;">You must <strong>complete the current question</strong> before moving to another question.</p>',
-    aiPrompt: function (quizData) {
+    aiPrompt: function (quizData: QuizData) {
       var r = summarizeQuizForAI(quizData);
       var hard = r.hard.map(function (d) {
         return d.soal + " (" + (d.solved ? "solved but needed " + d.percobaan + " attempts" : "not solved, " + d.percobaan + " attempts") + "; student answer: " + d.jawabanSiswa + "; correct: " + d.jawabanBenar + ")";
@@ -270,10 +272,10 @@ var translations = {
 };
 
 // Urutan materi mengikuti urutan soal di game (dari yang paling dasar).
-var FLEX_ORDER = ["justify-content", "align-items", "flex-direction", "order", "align-self", "flex-wrap", "flex-flow", "align-content"];
+const FLEX_ORDER: readonly string[] = ["justify-content", "align-items", "flex-direction", "order", "align-self", "flex-wrap", "flex-flow", "align-content"];
 
 // Bahan ajar singkat per properti, supaya penjelasan AI akurat dan tidak mengarang.
-var FLEX_NOTES = {
+const FLEX_NOTES: Record<Language, Record<string, string>> = {
   id: {
     "justify-content": "mengatur posisi item sepanjang sumbu utama (main axis), yaitu arah susunan item. Pada susunan mendatar, item dapat diletakkan di kiri, tengah, atau kanan. Nilai: flex-start, center, flex-end, space-between, space-around, space-evenly.",
     "align-items": "mengatur posisi item pada sumbu silang (cross axis), yaitu arah yang tegak lurus dengan sumbu utama. Pada susunan mendatar, item dapat diletakkan di atas, tengah, atau bawah. Nilai: flex-start, center, flex-end, stretch.",
@@ -306,14 +308,18 @@ var HARD_TRIES = 3;
 // daftar "sudah dikuasai" dan daftar "perlu dipelajari" tidak akan pernah beririsan.
 // allClear = semua soal selesai dan tidak ada soal yang butuh HARD_TRIES percobaan atau lebih
 // (artinya setiap soal selesai dalam 1-2 percobaan).
-function summarizeQuizForAI(quizData) {
-  var hard = [], untouched = [], hardProps = [], mastered = {}, newProps = [];
+export function summarizeQuizForAI(quizData: QuizData) {
+  const hard: Array<{ soal: string; solved: boolean; percobaan: number; jawabanSiswa: string; jawabanBenar: string }> = [];
+  const untouched: QuestionDetail[] = [];
+  const mastered: Record<string, boolean> = {};
+  let hardProps: string[] = [];
+  let newProps: string[] = [];
   var solvedCount = 0, totalTries = 0;
-  function propsOf(d) {
+  function propsOf(d: QuestionDetail) {
     return d.jawabanBenar.split("; ").map(function (p) { return p.split(":")[0].trim(); });
   }
-  function byOrder(a, b) { return FLEX_ORDER.indexOf(a) - FLEX_ORDER.indexOf(b); }
-  function unique(p, i, all) { return all.indexOf(p) === i; }
+  function byOrder(a: string, b: string) { return FLEX_ORDER.indexOf(a) - FLEX_ORDER.indexOf(b); }
+  function unique(p: string, i: number, all: string[]) { return all.indexOf(p) === i; }
 
   quizData.perQuestionDetails.forEach(function (d) {
     var solved = d.status === "Benar";
@@ -362,11 +368,16 @@ var FLEX_LABELS = {
   id: { hard: "perlu diulang", fresh: "belum dikerjakan" },
   en: { hard: "needs review", fresh: "not attempted yet" }
 };
-function flexTopics(summary) {
-  return summary.hardProps.slice(0, 2).map(function (p) { return { prop: p, kind: "hard" }; })
-    .concat(summary.newProps.map(function (p) { return { prop: p, kind: "fresh" }; })).slice(0, 3);
+type QuizSummary = ReturnType<typeof summarizeQuizForAI>;
+type FlexTopic = { prop: string; kind: "hard" | "fresh" };
+
+export function flexTopics(summary: QuizSummary): FlexTopic[] {
+  return [
+    ...summary.hardProps.slice(0, 2).map((prop) => ({ prop, kind: "hard" as const })),
+    ...summary.newProps.map((prop) => ({ prop, kind: "fresh" as const })),
+  ].slice(0, 3);
 }
-function flexNotesForAI(summary, language) {
+function flexNotesForAI(summary: QuizSummary, language: Language) {
   var labels = FLEX_LABELS[language] || FLEX_LABELS.id;
   var notes = FLEX_NOTES[language] || FLEX_NOTES.id;
   return flexTopics(summary).map(function (it) {
@@ -377,14 +388,14 @@ function flexNotesForAI(summary, language) {
 // Teks tetap untuk bagian yang dibuat oleh kode (bukan AI), supaya selalu sesuai dengan data siswa.
 var AI_TEXT = {
   id: {
-    done: function (n, total) { return "Kamu telah menyelesaikan " + n + " dari " + total + " soal."; },
-    mastered: function (list) { return "Properti yang sudah kamu kuasai: " + list + "."; },
+    done: function (n: number, total: number) { return "Kamu telah menyelesaikan " + n + " dari " + total + " soal."; },
+    mastered: function (list: string) { return "Properti yang sudah kamu kuasai: " + list + "."; },
     keepGoing: "Teruskan belajar dengan tekun.",
     topicsHeading: "Materi yang perlu dipelajari",
     summaryHeading: "Ringkasan",
     summaryFallback: "Materi di atas perlu dipelajari agar tata letak Flexbox dapat diatur dengan tepat.",
     noTopics: "Soal yang tersisa memakai properti yang sudah kamu kuasai. Selesaikan soal tersebut untuk menuntaskan semua misi.",
-    masteryIntro: function (total, tries, avg) {
+    masteryIntro: function (total: number, tries: number, avg: string) {
       return "Selamat, kamu sudah menguasai konsep Flexbox. Kamu menyelesaikan " + total + " soal dengan total " + tries + " percobaan, rata-rata " + avg + " percobaan per soal.";
     },
     nextHeading: "Langkah belajar selanjutnya",
@@ -395,14 +406,14 @@ var AI_TEXT = {
     ]
   },
   en: {
-    done: function (n, total) { return "You have completed " + n + " of " + total + " questions."; },
-    mastered: function (list) { return "Properties you have mastered: " + list + "."; },
+    done: function (n: number, total: number) { return "You have completed " + n + " of " + total + " questions."; },
+    mastered: function (list: string) { return "Properties you have mastered: " + list + "."; },
     keepGoing: "Keep studying steadily.",
     topicsHeading: "Topics to study",
     summaryHeading: "Summary",
     summaryFallback: "The topics above are worth studying so that Flexbox layouts can be controlled precisely.",
     noTopics: "The remaining questions use properties you have already mastered. Complete them to finish all missions.",
-    masteryIntro: function (total, tries, avg) {
+    masteryIntro: function (total: number, tries: number, avg: string) {
       return "Congratulations, you have mastered the Flexbox concepts. You completed " + total + " questions with " + tries + " attempts in total, an average of " + avg + " attempts per question.";
     },
     nextHeading: "Next learning steps",
@@ -413,13 +424,13 @@ var AI_TEXT = {
     ]
   }
 };
-function aiTextFor(language) { return AI_TEXT[language] || AI_TEXT.id; }
-function backtickList(props) {
+function aiTextFor(language: Language) { return AI_TEXT[language] || AI_TEXT.id; }
+function backtickList(props: string[]) {
   return props.map(function (p) { return "`" + p + "`"; }).join(", ");
 }
 
 // Kalimat pembuka: jumlah soal selesai dan properti yang dikuasai, dibuat dari data (bukan oleh AI).
-function aiOpeningText(summary, language) {
+export function aiOpeningText(summary: QuizSummary, language: Language) {
   var x = aiTextFor(language);
   var text = x.done(summary.solvedCount, summary.total);
   if (summary.masteredProps.length) text += " " + x.mastered(backtickList(summary.masteredProps));
@@ -427,7 +438,7 @@ function aiOpeningText(summary, language) {
 }
 
 // Teks untuk siswa yang sudah mahir (semua soal selesai, tiap soal 1-2 percobaan). Tanpa AI.
-function aiMasteryText(summary, language) {
+export function aiMasteryText(summary: QuizSummary, language: Language) {
   var x = aiTextFor(language);
   var avg = (summary.totalTries / summary.total).toFixed(1);
   if (language !== "en") avg = avg.replace(".", ",");
@@ -437,7 +448,7 @@ function aiMasteryText(summary, language) {
 }
 
 // Teks bila tidak ada materi yang perlu dipelajari tetapi masih ada soal tersisa. Tanpa AI.
-function aiNoTopicsText(summary, language) {
+export function aiNoTopicsText(summary: QuizSummary, language: Language) {
   return aiOpeningText(summary, language) + "\n\n" + aiTextFor(language).noTopics;
 }
 
@@ -446,13 +457,16 @@ function aiNoTopicsText(summary, language) {
 //  - butir untuk properti di luar daftar materi dibuang,
 //  - materi yang tidak dibahas AI diisi dari FLEX_NOTES,
 //  - Ringkasan yang menyebut properti di luar daftar diganti kalimat tetap.
-function sanitizeAIBody(aiText, topics, language) {
+export function sanitizeAIBody(aiText: string, topics: FlexTopic[], language: Language) {
   var lang = AI_TEXT[language] ? language : "id";
   var x = AI_TEXT[lang];
-  var allowed = {};
+  const allowed: Record<string, boolean> = Object.create(null);
   topics.forEach(function (tp) { allowed[tp.prop] = true; });
 
-  var itemsByProp = {}, summaryLines = [], current = null, inSummary = false;
+  const itemsByProp: Record<string, string> = Object.create(null);
+  const summaryLines: string[] = [];
+  let current: string | null = null;
+  let inSummary = false;
   String(aiText || "").split(/\n+/).forEach(function (raw) {
     var line = raw.trim();
     if (!line) return;
@@ -499,12 +513,17 @@ function sanitizeAIBody(aiText, topics, language) {
   return "**" + x.topicsHeading + "**\n" + items.join("\n") + "\n\n**" + x.summaryHeading + "**\n" + summary;
 }
 
-function t(key, language) {
-  var selectedLanguage = translations[language] ? language : "id";
-  return translations[selectedLanguage][key] || translations.id[key] || key;
+export type MessageKey = Exclude<keyof typeof translations.id, "aiPrompt">;
+
+export function t(key: MessageKey, language: Language): string {
+  return translations[language][key];
 }
 
-var levelInstructionsEn = {
+export function feedbackPrompt(data: QuizData, language: Language): string {
+  return translations[language].aiPrompt(data);
+}
+
+const levelInstructionsEn: Record<string, string> = {
   Q1: "<p>Welcome to MagicFlex! Place the magic ball in the portal on the right with <code>justify-content</code>. This property aligns items horizontally. For example, <code>justify-content: flex-end;</code> moves an item to the right.</p>",
   Q2: "<p>Use <code>justify-content</code> again to place these magic balls in their portals. Try values such as <code>flex-start</code>, <code>flex-end</code>, <code>center</code>, <code>space-between</code>, or <code>space-around</code>.</p>",
   Q3: "<p>Place all three magic balls in their portals using <code>justify-content</code>. The portals have extra space around them. Click <code>justify-content</code> if you need help.</p>",
@@ -532,6 +551,6 @@ var levelInstructionsEn = {
   Q25: "<p>Final Magic Exam! The magic balls are scattered across dimensions. Use a complex combination of Flexbox properties to place them in the correct portals. You may need <code>flex-direction</code>, <code>flex-wrap</code>, <code>justify-content</code>, <code>align-items</code>, <code>align-content</code> and <code>order</code>.</p>",
 };
 
-function getLevelInstruction(level, language) {
-  return language === "en" ? levelInstructionsEn[level.name] : level.instructions.id;
+export function getLevelInstruction(level: Level, language: Language) {
+  return (language === "en" && levelInstructionsEn[level.name]) || level.instructions.id;
 }

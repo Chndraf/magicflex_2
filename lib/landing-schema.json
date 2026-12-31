@@ -1,0 +1,55 @@
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "MagicFlex",
+  "description": "Platform pembelajaran CSS Flexbox interaktif berbasis game dengan 25 level progresif dan AI feedback",
+  "url": "https://magicflex.my.id/",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Any",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "IDR"
+  },
+  "author": {
+    "@type": "Organization",
+    "@id": "https://magicflex.my.id/#magicflex-team",
+    "name": "MagicFlex Team",
+    "description": "Tim pengembang kolaboratif di balik platform pembelajaran MagicFlex.",
+    "member": [
+      {
+        "@type": "Person",
+        "name": "Ima Umiatul Chusnah"
+      },
+      {
+        "@type": "Person",
+        "name": "Hanydhar Rose Manicha"
+      },
+      {
+        "@type": "Person",
+        "name": "Maridho Anike Putri"
+      },
+      {
+        "@type": "Person",
+        "name": "Candra Febriyanto",
+        "jobTitle": "Lead Developer"
+      }
+    ]
+  },
+  "creator": {
+    "@type": "Person",
+    "name": "Candra Febriyanto",
+    "jobTitle": "Lead Developer",
+    "worksFor": {
+      "@id": "https://magicflex.my.id/#magicflex-team"
+    }
+  },
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": "4.8",
+    "ratingCount": "150"
+  },
+  "inLanguage": "id-ID",
+  "educationalLevel": "Beginner to Intermediate",
+  "teaches": "CSS Flexbox Layout"
+}

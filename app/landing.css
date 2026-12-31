@@ -83,3 +83,6 @@
     opacity: 1;
     transform: translateY(0) scale(1);
 }
+
+html:has(.landing-page) { scroll-behavior: smooth; }
+.landing-page section { scroll-margin-top: 5rem; }
