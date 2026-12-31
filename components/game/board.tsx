@@ -4,7 +4,8 @@ import type { Level } from "@/lib/types";
 
 const colors: Record<string, string> = { g: "green", r: "red", y: "yellow", b: "blue" };
 
-export function Board({ level, preview, advancing, boardRef }: {
+export function Board({ started, level, preview, advancing, boardRef }: {
+  started: boolean;
   level: Level;
   preview: Record<string, string>;
   advancing: boolean;
@@ -17,7 +18,7 @@ export function Board({ level, preview, advancing, boardRef }: {
     const colorTarget = level.selector?.match(/\.(\w+)$/)?.[1];
     return (
       <div id={id} className={`${kind === "ball" ? "pond" : "background"} ${configuredClass}`} style={level.selector ? undefined : style}>
-        {Array.from(level.board, (code, index) => {
+        {started && Array.from(level.board, (code, index) => {
           const color = colors[code];
           const targeted = Number(position) === index + 1 || colorTarget === color;
           return (

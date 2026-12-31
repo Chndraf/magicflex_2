@@ -1,7 +1,8 @@
 import type { Language } from "@/lib/types";
 import { t } from "@/lib/translations";
 
-export function GameHeader({ language, seconds, onLanguage, onRestart, locked }: {
+export function GameHeader({ started, language, seconds, onLanguage, onRestart, locked }: {
+  started: boolean;
   language: Language;
   seconds: number;
   onLanguage: (language: Language) => void;
@@ -15,7 +16,7 @@ export function GameHeader({ language, seconds, onLanguage, onRestart, locked }:
         role="group" aria-label={t("languageLabel", language)}>
         {(["id", "en"] as const).map((option) => (
           <button type="button" key={option} aria-pressed={language === option}
-            className={`language-button px-3 py-1 rounded-full font-semibold transition-colors ${mobile ? "text-xs" : "text-sm"} ${language === option ? "bg-primary-container text-on-primary-container" : "text-on-surface-variant"}`}
+            className={`language-button px-3 py-1 rounded-full font-semibold transition-colors ${mobile ? "text-xs" : "text-sm"} ${!started ? "" : language === option ? "bg-primary-container text-on-primary-container" : "text-on-surface-variant"}`}
             onClick={() => onLanguage(option)}>{option.toUpperCase()}</button>
         ))}
       </div>
@@ -24,16 +25,16 @@ export function GameHeader({ language, seconds, onLanguage, onRestart, locked }:
   function back(mobile: boolean) {
     return (
       <a href="/" className="flex shrink-0 items-center transition-colors" aria-label={t("navHome", language)}>
-        <span className={`material-symbols-outlined text-secondary ${mobile ? "text-xl" : ""}`} aria-hidden="true">arrow_back</span>
+        <span className={`material-symbols-outlined ${mobile ? "text-xl text-on-surface-variant hover:text-secondary" : "text-secondary"}`} aria-hidden="true">arrow_back</span>
       </a>
     );
   }
   function restart(mobile: boolean) {
     return (
-      <button type="button" className={`flex items-center gap-2 bg-surface-bright/50 hover:bg-surface-variant transition-all rounded-full border border-outline-variant/30 font-semibold cursor-pointer disabled:opacity-50 ${mobile ? "px-3 py-1 text-xs" : "px-4 py-2 text-sm hover:-translate-y-0.5"}`}
+      <button type="button" className={`flex items-center bg-surface-bright/50 hover:bg-surface-variant transition-all rounded-full border border-outline-variant/30 font-semibold cursor-pointer ${mobile ? "gap-1 px-3 py-1 text-xs" : "gap-2 px-4 py-2 text-sm duration-300 hover:-translate-y-0.5"}`}
         onClick={onRestart} disabled={locked}>
-        <span className="material-symbols-outlined text-sm" aria-hidden="true">replay</span>
-        <span>{t("restartGame", language)}</span>
+        <span className={`material-symbols-outlined ${mobile ? "text-xs" : "text-sm"}`} aria-hidden="true">replay</span>
+        <span>{!started && mobile && language === "id" ? "Mulai Baru" : t("restartGame", language)}</span>
       </button>
     );
   }

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { readStorage, writeStorage } from "@/lib/browser";
-import { formatDuration, quizData, secondsElapsed, type GameSession } from "@/lib/game-session";
+import { quizData, type GameSession } from "@/lib/game-session";
 import { aiMasteryText, aiNoTopicsText, aiOpeningText, feedbackPrompt, flexTopics, sanitizeAIBody, summarizeQuizForAI, t, type MessageKey } from "@/lib/translations";
 import type { Language } from "@/lib/types";
-import { GameDialog } from "./game-dialog";
+import { DialogButton, GameDialog } from "./game-dialog";
 
 interface AIResponse {
   error?: string;
@@ -29,24 +29,57 @@ function inline(text: string) {
     ? <code key={index}>{part.slice(1, -1)}</code> : part);
 }
 
-function feedbackMarkup(text: string) {
-  return text.split(/\n\n+/).map((paragraph, index) => (
-    <div className="mb-2 last:mb-0" key={index}>
-      {paragraph.split("\n").map((line, row) => {
-        if (/^\*\*[^*]+\*\*$/.test(line)) return <h4 className="font-bold" key={row}>{line.slice(2, -2)}</h4>;
-        return <p key={row}>{line.split(/(\*\*.+?\*\*)/g).map((piece, part) => piece.startsWith("**") && piece.endsWith("**")
-          ? <strong key={part}>{inline(piece.slice(2, -2))}</strong> : inline(piece))}</p>;
-      })}
-    </div>
-  ));
+function richText(line: string) {
+  return line.split(/(\*\*.+?\*\*)/g).map((part, index) =>
+    part.startsWith("**") && part.endsWith("**")
+      ? <strong key={index}>{inline(part.slice(2, -2))}</strong>
+      : inline(part));
 }
 
-const performance: Array<{ minimum: number; title: MessageKey; icon: string; color: string }> = [
-  { minimum: 90, title: "performanceExcellent", icon: "🌟", color: "#166534" },
-  { minimum: 80, title: "performanceVeryGood", icon: "🎯", color: "#1d4ed8" },
-  { minimum: 70, title: "performanceGood", icon: "👍", color: "#6d28d9" },
-  { minimum: 60, title: "performanceFair", icon: "📈", color: "#9a3412" },
-  { minimum: 0, title: "performanceKeepTrying", icon: "💪", color: "#b91c1c" },
+function feedbackMarkup(text: string) {
+  const blocks: ReactNode[] = [];
+  let items: ReactNode[] = [];
+  let code: string[] | null = null;
+  let number = 0;
+  function flushItems() {
+    if (items.length) blocks.push(<ol key={blocks.length}>{items}</ol>);
+    items = [];
+  }
+  function flushCode() {
+    if (code) blocks.push(<pre key={blocks.length}><code>{code.join("\n")}</code></pre>);
+    code = null;
+  }
+
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (line.startsWith("```")) {
+      if (code) flushCode();
+      else { flushItems(); code = []; }
+    } else if (code) {
+      code.push(raw);
+    } else if (line) {
+      const item = line.match(/^(?:(\d+)[.)]|[-*•])\s+(.*)/);
+      if (item) {
+        items.push(<li key={items.length} value={item[1] ? ++number : undefined}>{richText(item[2])}</li>);
+      } else {
+        flushItems();
+        const heading = /^\*\*[^*]+\*\*:?$/.test(line);
+        if (heading) number = 0;
+        blocks.push(<p key={blocks.length} className={heading ? "ai-heading" : undefined}>{richText(line)}</p>);
+      }
+    }
+  }
+  flushItems();
+  flushCode();
+  return <div className="feedback-content">{blocks}</div>;
+}
+
+const performance: Array<{ minimum: number; title: MessageKey; color: string }> = [
+  { minimum: 90, title: "performanceExcellent", color: "#10b981" },
+  { minimum: 80, title: "performanceVeryGood", color: "#3b82f6" },
+  { minimum: 70, title: "performanceGood", color: "#8b5cf6" },
+  { minimum: 60, title: "performanceFair", color: "#f59e0b" },
+  { minimum: 0, title: "performanceKeepTrying", color: "#ef4444" },
 ];
 
 export function Results({ session, language, onRestart }: {
@@ -110,26 +143,33 @@ export function Results({ session, language, onRestart }: {
     : `Saya mendapat skor ${quiz.score}% di game CSS MagicFlex! Ayo coba kalahkan skorku!`;
 
   return (
-    <GameDialog className="game-results" title={t("resultTitle", language)}>
-      <div className="quiz-results-container">
-        <div className="performance-badge" style={{ backgroundColor: badge.color }}>
-          {badge.icon} {t(badge.title, language)}
+    <GameDialog className="game-results" title={t("resultTitle", language)} actions={
+      <>
+        <DialogButton onClick={onRestart}>{t("playAgain", language)}</DialogButton>
+        <DialogButton className="swal2-styled swal2-deny" onClick={() => window.location.assign("/")}>{t("backToHome", language)}</DialogButton>
+      </>
+    }>
+      <div className="results-container">
+        <div className="performance-badge" style={{
+          color: badge.color,
+          background: `linear-gradient(135deg, ${badge.color}20, ${badge.color}35)`,
+        }}>
+          {t(badge.title, language)} {t("yourScore", language)} {quiz.score}%
         </div>
-        <section className="game-advice">
+        <section className="game-advice ai-feedback-container">
           <h3>{t(summary.allClear ? "aiNextStepsTitle" : "aiLearningAdvice", language)}</h3>
           {fixedText ? feedbackMarkup(fixedText)
             : feedback && "text" in feedback ? feedbackMarkup(feedback.text)
             : feedback && "error" in feedback ? (
               <>
                 <p role="alert" className="text-red-700">{t("aiErrorTitle", language)} {feedback.error}</p>
-                <button type="button" className="game-secondary mt-3" onClick={() => setRetry((value) => value + 1)}>{t("tryAgain", language)}</button>
+                <button type="button" className="mt-3 rounded-lg bg-red-500 text-white font-bold px-4 py-2" onClick={() => setRetry((value) => value + 1)}>{t("tryAgain", language)}</button>
               </>
             ) : <p role="status">{t("sendingAiFeedback", language)}</p>}
         </section>
         <div className="player-info">
           <div className="player-row"><span className="player-label">{t("playerName", language)}</span><span className="player-value">{session.name}</span></div>
           <div className="player-row"><span className="player-label">{t("absenceNumber", language)}</span><span className="player-value">{session.absence}</span></div>
-          <p>{formatDuration(secondsElapsed(session), language)}</p>
         </div>
         <div className="stats-grid">
           <div className="stat-card"><div className="stat-value score-value">{quiz.score}%</div><div className="stat-label">{t("finalScore", language)}</div></div>
@@ -137,6 +177,7 @@ export function Results({ session, language, onRestart }: {
           <div className="stat-card"><div className="stat-value correct-value">{quiz.correctAnswers}</div><div className="stat-label">{t("correctAnswers", language)}</div></div>
           <div className="stat-card"><div className="stat-value wrong-value">{wrong}</div><div className="stat-label">{t("wrongAnswers", language)}</div></div>
         </div>
+        <div className="section-divider" />
         <a id="btn-share-results" className="game-share" href={"https://wa.me/?text=" + encodeURIComponent(share)}
           target="_blank" rel="noopener noreferrer">{t("shareToWhatsApp", language)}</a>
         {([true, false] as const).map((correct) => {
@@ -147,17 +188,18 @@ export function Results({ session, language, onRestart }: {
                 {correct ? "✅" : "❌"} {t(correct ? "correctQuestions" : "wrongQuestions", language)} ({questions.length})
               </h3>
               {questions.length ? (
-                <div className="game-question-grid">
-                  {questions.map(({ soal, percobaan }) => <span className={correct ? "correct-item" : "wrong-item"} key={soal}>{soal} · {percobaan}×</span>)}
-                </div>
-              ) : <p>{t(correct ? "noCorrectAnswers" : "allQuestionsCorrect", language)}</p>}
+                <ul className="question-list">
+                  {questions.map(({ soal, percobaan }) => (
+                    <li className={`question-item ${correct ? "correct-item" : "wrong-item"}`} key={soal}>
+                      <span className="question-icon" aria-hidden="true">{correct ? "✅" : "❌"}</span>
+                      <span className="question-text" title={`${percobaan}×`}>{soal}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="empty-state">{t(correct ? "noCorrectAnswers" : "allQuestionsCorrect", language)}</p>}
             </section>
           );
         })}
-        <div className="game-dialog-actions">
-          <button type="button" className="game-confirm" onClick={onRestart}>{t("playAgain", language)}</button>
-          <a href="/" className="game-secondary">{t("backToHome", language)}</a>
-        </div>
       </div>
     </GameDialog>
   );

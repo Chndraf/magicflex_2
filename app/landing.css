@@ -2,7 +2,7 @@
     box-shadow: 0 0 15px 5px rgba(125, 78, 250, 0.3);
 }
 .book-binding {
-    border-left: 12px solid #7d4efa;
+    border-left: 1px solid currentColor;
 }
 .oil-painting-frame {
     border: 8px solid #5b4300;
