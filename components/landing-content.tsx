@@ -32,6 +32,13 @@ export function LandingHeader() {
   );
 }
 
+const team = [
+  { name: "Candra Febriyanto", image: "/images/candra.jpg", animation: "scroll-stagger-1" },
+  { name: "Ima Umiatul Chusnah", image: "/images/ima.jpg", animation: "scroll-stagger-2" },
+  { name: "Hanydhar Rose Manicha", image: "/images/icha.jpg", animation: "scroll-stagger-3" },
+  { name: "Maridho Anike Putri", image: "/images/anike.jpg", animation: "scroll-stagger-4" },
+];
+
 export function LandingMain() {
   const { copy, language, section, openLesson } = useLanding();
   return (
@@ -158,41 +165,22 @@ export function LandingMain() {
             </button>
           </div>
         </section>
-        <section className={"py-24 px-margin-desktop max-w-[1280px] mx-auto bg-surface-container-low"} id={"tentangkami"}>
+        <section className={"py-24 px-4 md:px-8 lg:px-margin-desktop max-w-[1280px] mx-auto bg-surface-container-low"} id={"tentangkami"}>
           <div className={"text-center mb-20 scroll-hidden"}>
             <h2 className={"font-headline-lg text-headline-lg text-secondary mb-6 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"}>{copy("Tentang Kami")}{" "}</h2>
             <p className={"font-body-lg text-body-lg text-on-surface max-w-3xl mx-auto leading-relaxed"} dangerouslySetInnerHTML={{ __html: copy("aboutDescription") }} />
           </div>
-          <div className={"grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12"}>
-            <div className={"flex flex-col items-center text-center group scroll-hidden scroll-stagger-1"}>
-              <div className={"w-full h-40 md:w-40 md:h-48 mb-6 overflow-hidden relative rounded-lg transform transition-transform group-hover:scale-105 duration-500 border-2 border-secondary-fixed"}>
-                <img alt={"Candra Febriyanto"} className={"w-full h-full object-cover"} src={"/images/candra.jpg"} />
-                <div className={"absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"} />
-              </div>
-              <h4 className={"font-headline-lg text-[20px] text-inverse-surface"}>{"Candra Febriyanto "}</h4>
-            </div>
-          </div>
-          <div className={"flex flex-col items-center text-center group scroll-hidden scroll-stagger-3"}>
-            <div className={"w-full h-40 md:w-40 md:h-48 mb-6 overflow-hidden relative rounded-lg transform transition-transform group-hover:scale-105 duration-500 border-2 border-secondary-fixed"}>
-              <img alt={"Ima Umiatul Chusnah"} className={"w-full h-full object-cover"} src={"/images/ima.jpg"} />
-              <div className={"absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"} />
-            </div>
-            <h4 className={"font-headline-lg text-[20px] text-inverse-surface"}>{"Ima Umiatul Chusnah "}</h4>
-          </div>
-          <div className={"flex flex-col items-center text-center group scroll-hidden scroll-stagger-3"}>
-            <div className={"w-full h-40 md:w-40 md:h-48 mb-6 overflow-hidden relative rounded-lg transform transition-transform group-hover:scale-105 duration-500 border-2 border-secondary-fixed"}>
-              <img alt={"Hanydhar Rose Manicha"} className={"w-full h-full object-cover"} src={"/images/icha.jpg"} />
-              <div className={"absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"} />
-            </div>
-            <h4 className={"font-headline-lg text-[20px] text-inverse-surface"}>{"Hanydhar Rose Manicha "}</h4>
-          </div>
-          <div className={"flex flex-col items-center text-center group scroll-hidden scroll-stagger-3"}>
-            <div className={"w-full h-40 md:w-40 md:h-48 mb-6 overflow-hidden relative rounded-lg transform transition-transform group-hover:scale-105 duration-500 border-2 border-secondary-fixed"}>
-              <img alt={"Maridho Anike Putri"} className={"w-full h-full object-cover"} src={"/images/anike.jpg"} />
-              <div className={"absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"} />
-            </div>
-            <h4 className={"font-headline-lg text-[20px] text-inverse-surface"}>{"Maridho Anike Putri "}</h4>
-          </div>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4 md:gap-8 lg:gap-12">
+            {team.map(({ name, image, animation }) => (
+              <li key={name} className={`group flex min-w-0 flex-col items-center text-center scroll-hidden ${animation}`}>
+                <div className="relative mb-6 aspect-[5/6] w-full max-w-40 overflow-hidden rounded-lg border-2 border-secondary-fixed transition-transform duration-500 group-hover:scale-105">
+                  <img alt="" className="h-full w-full object-cover" src={image} />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                </div>
+                <h3 className="font-headline-lg text-[20px] text-inverse-surface">{name}</h3>
+              </li>
+            ))}
+          </ul>
         </section>
       </main>
     </>
